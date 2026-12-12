@@ -149,12 +149,11 @@ function beginFlight(m=0){stopMenuMusic();clearEmergencyEffects();emergencyType=
 // Only the newest release is shown; older release notes are deliberately discarded.
 const RELEASE_NOTES_VERSION='2026-12-12-controls-username-gear-3';
 const RELEASE_NOTES=[
- 'Steuerung nach Realflug-Belegung: oben Nase hoch, unten Nase runter, links/rechts rollen.',
- 'Flugzeugmodelle mit überarbeiteter Rumpfform, Leitwerk und Flügelspitzen.',
- 'Flugzeugauswahl ist jetzt Pflicht; erst danach erscheint der Flug-Ladebildschirm.',
- 'Neue Flughäfen mit Landebahnen, Markierungen, Hangars und Towern.',
- 'Fahrwerk fährt sichtbar ein und aus und hat passende mechanische Soundeffekte.',
- 'Nickname-Eingabe im Profil entfernt.'
+ 'Anmeldung läuft jetzt mit Benutzername und Passwort, ohne E-Mail-Feld.',
+ 'Die Registrierung ist klar als „KONTO REGISTRIEREN“ gekennzeichnet; Anmelden und Registrieren sind getrennte Aktionen.',
+ 'Steuerung wie im Flugzeug: oben Nase hochziehen, unten Nase herunterdrücken, links und rechts rollen.',
+ 'Fahrwerk fährt beim Einfahren in den Rumpf und beim Ausfahren wieder nach unten; die Bewegungsrichtung wurde korrigiert.',
+ 'Kamera startet zentriert hinter dem Flugzeug und folgt mit größerem Abstand.'
 ];
 const updateModal=document.createElement('div');updateModal.id='updateModal';updateModal.className='hidden';updateModal.innerHTML='<div class="updateCard"><h2>SKYNEX · NEUES UPDATE</h2><p style="color:#a9c8d8;font-size:12px">Änderungen in der neuesten Version</p><ul id="updateList"></ul><button class="updateClose" id="closeUpdateNotes">SCHLIESSEN</button></div>';document.body.appendChild(updateModal);
 const updateList=document.querySelector('#updateList');RELEASE_NOTES.forEach(note=>{const li=document.createElement('li');li.textContent=note;updateList.appendChild(li);});
