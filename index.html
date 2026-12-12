@@ -89,7 +89,7 @@ const wingMat=new THREE.MeshStandardMaterial({color:0x9caebd,metalness:.5,roughn
 const wing=new THREE.Group();wing.position.set(0,-.2,0);const leftWing=new THREE.Mesh(new THREE.BoxGeometry(7,.35,23.5),wingMat);leftWing.position.z=-12.25;const rightWing=new THREE.Mesh(new THREE.BoxGeometry(7,.35,23.5),wingMat);rightWing.position.z=12.25;wing.add(leftWing,rightWing);airframe.add(wing);
 const tailWing=new THREE.Mesh(new THREE.BoxGeometry(4,.22,17),wingMat);tailWing.position.set(-10,1,0);airframe.add(tailWing);const wingletMat=new THREE.MeshStandardMaterial({color:0x174d75,metalness:.5});for(const side of [-1,1]){const winglet=new THREE.Mesh(new THREE.BoxGeometry(1.1,2.1,.22),wingletMat);winglet.position.set(-1.5,.9,side*22.9);airframe.add(winglet);}
 const engineMeshes=[];for(const z of [-8,8]){const engine=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.1,5,16),new THREE.MeshStandardMaterial({color:0x263a4b,metalness:.6}));engine.rotation.x=Math.PI/2;engine.position.set(1,-1.7,z);airframe.add(engine);engineMeshes.push(engine);}
-plane.position.set(0,120,0);airframe.rotation.y=Math.PI/2;
+plane.position.set(0,120,0);airframe.rotation.set(0,0,0);
 // Aircraft-specific visible details; the selected type changes silhouette and equipment.
 const aircraftDetails=new THREE.Group();airframe.add(aircraftDetails);
 function buildAircraftDetails(){
@@ -152,14 +152,11 @@ function beginFlight(m=0){stopMenuMusic();clearEmergencyEffects();emergencyType=
 
 // Release notes: replace this list and bump the version for each new release.
 // Only the newest release is shown; older release notes are deliberately discarded.
-const RELEASE_NOTES_VERSION='2026-12-12-flight-world-upgrade-4';
+const RELEASE_NOTES_VERSION='2026-12-12-heading-camera-axis-fix-5';
 const RELEASE_NOTES=[
- 'Flugphysik erweitert: Auftrieb, Luftwiderstand und Strömungsabriss beeinflussen den Flug.',
- 'Die karierte Hilfsfläche wurde entfernt und durch eine Wiesenoberfläche mit Gras ersetzt.',
- 'Fahrwerk klappt beim Einfahren mechanisch nach oben, statt nur zusammengestaucht zu werden.',
- 'Flughäfen erhielten Rollwege und Landebahnlichter; Landungen prüfen die Landebahn und Fluglage.',
- 'Flugzeugvarianten erhielten zusätzliche, unterschiedliche Details und Silhouetten.',
- 'Abstürze zeigen zusätzliche abgerissene Rumpf- und Trümmerteile.'
+ 'Flugrichtung korrigiert: Das Flugzeugmodell wird nicht mehr doppelt gedreht.',
+ 'Die Flugbewegung folgt jetzt der sichtbaren Längsachse des Flugzeugs.',
+ 'Die Außenkamera sitzt hinter dem Flugzeug, blickt nach vorn und folgt seiner Ausrichtung.'
 ];
 const updateModal=document.createElement('div');updateModal.id='updateModal';updateModal.className='hidden';updateModal.innerHTML='<div class="updateCard"><h2>SKYNEX · NEUES UPDATE</h2><p style="color:#a9c8d8;font-size:12px">Änderungen in der neuesten Version</p><ul id="updateList"></ul><button class="updateClose" id="closeUpdateNotes">SCHLIESSEN</button></div>';document.body.appendChild(updateModal);
 const updateList=document.querySelector('#updateList');RELEASE_NOTES.forEach(note=>{const li=document.createElement('li');li.textContent=note;updateList.appendChild(li);});
@@ -192,8 +189,8 @@ function animate(t){requestAnimationFrame(animate);if(crashed){crashTimer+=1/60;
  if((missionMode===1||missionMode===2)&&Math.abs(plane.position.z+450)<30){missionMode=0;routeLine.visible=false;targetRing.visible=false;document.querySelector('#status').textContent='MISSION ERFOLGREICH';beep(1100,.4);}
 
  plane.position.y=alt;plane.rotation.set(roll,heading+Math.PI/2,pitch,'YXZ');
- plane.position.x-=Math.sin(heading)*speed*dt;plane.position.z-=Math.cos(heading)*speed*dt;ground.position.x=plane.position.x;ground.position.z=plane.position.z;meadow.position.x=plane.position.x;meadow.position.z=plane.position.z;for(const airport of airports){if(airport.position.z-plane.position.z>900)airport.position.z-=5400;if(airport.position.z-plane.position.z< -4500)airport.position.z+=5400;}for(const ob of world.children){if(Math.hypot(ob.position.x-plane.position.x,ob.position.z-plane.position.z)>850){ob.position.x=plane.position.x+(Math.random()-.5)*1500;ob.position.z=plane.position.z+(Math.random()-.5)*1500;}}
- const orbitOffset=new THREE.Vector3(-54*Math.cos(orbitPitch),24+54*Math.sin(orbitPitch),0).applyAxisAngle(new THREE.Vector3(0,1,0),heading+orbitYaw);camera.position.copy(plane.position).add(orbitOffset);camera.lookAt(plane.position.clone().add(new THREE.Vector3(0,1.5,-7)));
+ const flightForward=new THREE.Vector3(1,0,0).applyQuaternion(plane.quaternion).normalize();plane.position.addScaledVector(flightForward,-speed*dt);ground.position.x=plane.position.x;ground.position.z=plane.position.z;meadow.position.x=plane.position.x;meadow.position.z=plane.position.z;for(const airport of airports){if(airport.position.z-plane.position.z>900)airport.position.z-=5400;if(airport.position.z-plane.position.z< -4500)airport.position.z+=5400;}for(const ob of world.children){if(Math.hypot(ob.position.x-plane.position.x,ob.position.z-plane.position.z)>850){ob.position.x=plane.position.x+(Math.random()-.5)*1500;ob.position.z=plane.position.z+(Math.random()-.5)*1500;}}
+ const cameraForward=new THREE.Vector3(1,0,0).applyQuaternion(plane.quaternion).normalize();const cameraBack=cameraForward.clone().multiplyScalar(-68).applyAxisAngle(new THREE.Vector3(0,1,0),orbitYaw);camera.position.copy(plane.position).add(cameraBack).add(new THREE.Vector3(0,27+68*Math.sin(orbitPitch),0));const cameraTarget=plane.position.clone().add(cameraForward.clone().multiplyScalar(12)).add(new THREE.Vector3(0,2,0));camera.lookAt(cameraTarget);
  const altFt=Math.round(alt*3.28084),hdg=(Math.round(heading*180/Math.PI)+360)%360;document.querySelector('#telemetry').innerHTML='ALT '+String(altFt).padStart(5,'0')+' FT<br>SPD '+String(Math.round(speed)).padStart(3,'0')+' KT<br>HDG '+String(hdg).padStart(3,'0')+'°';
  if(t-lastSave>30000){lastSave=t;saveFlight();}
 }renderer.render(scene,camera);}
