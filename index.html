@@ -94,6 +94,11 @@ const wing=new THREE.Mesh(new THREE.BoxGeometry(7,0.35,48),wingMat);wing.positio
 const tailWing=new THREE.Mesh(new THREE.BoxGeometry(4,.25,17),wingMat);tailWing.position.set(-10,1,0);plane.add(tailWing);
 for(const z of [-8,8]){const engine=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.1,5,16),new THREE.MeshStandardMaterial({color:0x263a4b,metalness:.6}));engine.rotation.x=Math.PI/2;engine.position.set(1,-1.7,z);plane.add(engine);}
 plane.position.set(0,120,0);
+const gearMat=new THREE.MeshStandardMaterial({color:0x303b46,metalness:.7});
+for(const z of [-8,8]){const strut=new THREE.Mesh(new THREE.CylinderGeometry(.18,.22,4,8),gearMat);strut.position.set(-2,-3,z);plane.add(strut);const wheel=new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.05,.55,16),gearMat);wheel.rotation.x=Math.PI/2;wheel.position.set(-2,-5,z);plane.add(wheel);}
+const routePoints=[new THREE.Vector3(0,125,0),new THREE.Vector3(0,145,-120),new THREE.Vector3(35,135,-260),new THREE.Vector3(0,90,-450)];
+const routeLine=new THREE.Line(new THREE.BufferGeometry().setFromPoints(routePoints),new THREE.LineBasicMaterial({color:0x29e6ff}));routeLine.visible=false;scene.add(routeLine);
+const targetRing=new THREE.Mesh(new THREE.TorusGeometry(24,2,8,32),new THREE.MeshBasicMaterial({color:0x45e6ff}));targetRing.position.set(0,2,-450);targetRing.rotation.x=Math.PI/2;targetRing.visible=false;scene.add(targetRing);
 let heading=0,pitch=0,roll=0,speed=110,alt=120,cameraMode=0,started=false;
 const keys={left:false,right:false,up:false,down:false};
 document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;b.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false));});
@@ -108,7 +113,7 @@ for(let i=0;i<100;i++){let x=(Math.random()-.5)*1700,z=(Math.random()-.5)*1700;i
 for(let i=0;i<30;i++){let x=(Math.random()-.5)*1400,z=(Math.random()-.5)*1400;if(Math.abs(x)<120&&Math.abs(z)<150)continue;let h=10+Math.random()*15,house=new THREE.Mesh(new THREE.BoxGeometry(15,h,18),M(0xc5b69a));house.position.set(x,-20+h/2,z);world.add(house);let tower=new THREE.Mesh(new THREE.BoxGeometry(5,55,5),M(0x7d8991));tower.position.set(x+25,8,z+20);world.add(tower);}
 let fires=[];function beep(f=700,d=.2){try{let a=new(window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=f;o.connect(g);g.connect(a.destination);g.gain.value=.06;o.start();o.stop(a.currentTime+d);}catch(e){}}
 function crash(reason){if(crashed)return;crashed=true;started=false;crashTimer=0;document.querySelector('#status').textContent='CRASH · '+reason;beep(170,.8);plane.visible=false;for(let j=0;j<2;j++){let fire=new THREE.Group();for(let i=0;i<12;i++){let f=new THREE.Mesh(new THREE.ConeGeometry(1+Math.random(),4,7),new THREE.MeshBasicMaterial({color:i%2?0xffa51b:0xff3900}));f.position.set((Math.random()-.5)*6,Math.random()*4,(Math.random()-.5)*6);fire.add(f);}fire.position.copy(plane.position).add(new THREE.Vector3(j*3,-15,0));scene.add(fire);fires.push(fire);}document.querySelector('#hint').textContent='CRASH-WIEDERHOLUNG · Neustart in 5 Sekunden';}
-function beginFlight(m=0){missionMode=m;crashed=false;plane.visible=true;plane.position.set(0,m===2?65:120,0);heading=0;pitch=0;roll=0;speed=110;alt=plane.position.y;gearDown=true;document.querySelector('#gear').textContent='FAHRWERK: EIN';document.querySelector('#gear').classList.add('active');fires.forEach(f=>scene.remove(f));fires=[];started=true;document.querySelector('#menu').classList.add('hidden');document.querySelector('#controls').style.display='flex';document.querySelector('#extra').classList.remove('hidden');document.querySelector('#status').textContent=m?'MISSION AKTIV':'FREIFLUG AKTIV';}
+function beginFlight(m=0){missionMode=m;routeLine.visible=m!==0;targetRing.visible=m!==0;crashed=false;plane.visible=true;plane.position.set(0,m===2?65:120,0);heading=0;pitch=0;roll=0;speed=110;alt=plane.position.y;gearDown=true;document.querySelector('#gear').textContent='FAHRWERK: EIN';document.querySelector('#gear').classList.add('active');fires.forEach(f=>scene.remove(f));fires=[];started=true;document.querySelector('#menu').classList.add('hidden');document.querySelector('#controls').style.display='flex';document.querySelector('#extra').classList.remove('hidden');document.querySelector('#status').textContent=m?'MISSION AKTIV · ROUTE FOLGEN':'FREIFLUG AKTIV';}
 document.querySelector('#start').onclick=()=>authStatus.textContent='Bitte zuerst anmelden oder registrieren.';
 document.querySelector('#freeFlight').onclick=()=>beginFlight(0);
 document.querySelector('#missions').onclick=()=>document.querySelector('#missionInfo').classList.toggle('hidden');
@@ -129,7 +134,7 @@ function animate(t){requestAnimationFrame(animate);if(crashed){crashTimer+=1/60;
  if(alt<=0&&started){if(speed>55||!gearDown)crash('HARTE LANDUNG');else{alt=0;speed=Math.max(0,speed-20*dt);document.querySelector('#status').textContent='LANDUNG';}}
  for(const ob of world.children){if(plane.position.distanceTo(ob.position)<5&&alt<ob.position.y+15&&alt>ob.position.y-10){crash('KOLLISION MIT HINDERNIS');break;}}
  if(emergencyType==='engine'&&t-lastAlarm>1100){lastAlarm=t;beep(250,.3);}if(emergencyType==='wing'&&t-lastAlarm>1800){lastAlarm=t;beep(420,.15);}
- if((missionMode===1||missionMode===2)&&Math.abs(plane.position.z+450)<30){missionMode=0;document.querySelector('#status').textContent='MISSION ERFOLGREICH';beep(1100,.4);}
+ if((missionMode===1||missionMode===2)&&Math.abs(plane.position.z+450)<30){missionMode=0;routeLine.visible=false;targetRing.visible=false;document.querySelector('#status').textContent='MISSION ERFOLGREICH';beep(1100,.4);}
 
  plane.position.y=alt;plane.rotation.set(pitch,heading,roll,'YXZ');
  plane.position.x-=Math.sin(heading)*speed*dt;plane.position.z-=Math.cos(heading)*speed*dt;
