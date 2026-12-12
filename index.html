@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#071426">
+<title>SKYNEX Flight Simulator</title>
+<style>
+:root{color-scheme:dark;--cyan:#59d9ff;--panel:rgba(5,18,35,.88)}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#061426;color:#eef8ff;font-family:Arial,Helvetica,sans-serif}canvas{display:block}
+#scene{position:fixed;inset:0}#hud{position:fixed;inset:0;pointer-events:none}
+.top{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.pill,.panel{background:var(--panel);border:1px solid #2b6682;border-radius:12px;padding:9px 12px;backdrop-filter:blur(8px);box-shadow:0 5px 25px #0006}
+.brand{font-weight:900;letter-spacing:3px;color:var(--cyan);font-size:19px}.readout{font:12px monospace;line-height:1.6;text-align:right}
+#menu{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(120deg,#061426d9,#06142677);z-index:5;padding:18px}
+.card{width:min(440px,100%);background:rgba(4,17,34,.94);border:1px solid #31718e;border-radius:20px;padding:24px;box-shadow:0 20px 70px #0009}
+h1{font-size:36px;letter-spacing:5px;color:var(--cyan);margin:0 0 4px}small{color:#a7c7d9}
+button,input{font:inherit}button{border:1px solid #4b9fbe;border-radius:10px;padding:12px 15px;background:#0b3550;color:#effaff;font-weight:700;cursor:pointer}button.primary{background:linear-gradient(110deg,#087da5,#1450a1);width:100%;margin-top:16px;font-size:16px}button:active{transform:scale(.98)}
+input{width:100%;padding:11px;border:1px solid #35617a;border-radius:9px;background:#071b30;color:white;margin-top:8px}
+#authStatus{min-height:18px;color:#ffcf80;font-size:12px;margin-top:8px}
+#controls{position:fixed;inset:auto 0 18px;display:none;justify-content:space-between;align-items:end;padding:0 18px;pointer-events:none}
+.cluster{display:flex;gap:10px;align-items:end;pointer-events:auto}.ctrl{width:58px;height:58px;border-radius:50%;background:#06243dcc;border:1px solid #8bdfff;color:white;font-size:20px;touch-action:none}.ctrl.wide{width:74px;height:52px;border-radius:14px;font-size:12px}
+#throttle{writing-mode:vertical-lr;direction:rtl;width:34px;height:130px;accent-color:#58d8ff;pointer-events:auto}
+#hint{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);font-size:11px;color:#c5e6f4;background:#061426aa;padding:7px 10px;border-radius:8px;white-space:nowrap}
+#status{position:absolute;top:76px;left:12px;font:12px monospace;color:#c6efff}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div id="scene"></div>
+<div id="hud">
+ <div class="top"><div class="pill"><div class="brand">SKYNEX</div><small>FLIGHT SIMULATOR · MOBILE</small></div><div class="pill readout" id="telemetry">ALT 0000 FT<br>SPD 000 KT<br>HDG 000°</div></div>
+ <div id="status">SYSTEM READY · FREE FLIGHT</div>
+ <div id="hint">Links/Rechts: drehen · Hoch/Runter: steigen/sinken · Schub rechts</div>
+</div>
+<div id="controls">
+ <div class="cluster">
+  <button class="ctrl" data-key="left">◀</button><button class="ctrl" data-key="right">▶</button>
+  <button class="ctrl" data-key="up">▲</button><button class="ctrl" data-key="down">▼</button>
+ </div>
+ <div class="cluster"><input id="throttle" type="range" min="0" max="100" value="65" aria-label="Schub"><button class="ctrl wide" id="camera">KAMERA</button></div>
+</div>
+<div id="menu">
+ <div class="card">
+  <h1>SKYNEX</h1><small>GLOBAL FLIGHT SIMULATOR</small>
+  <p>Ein mobiler Flug-Simulator im Aufbau. Starte einen freien Testflug über einer prozedural erzeugten Landschaft.</p>
+  <label>E-Mail für Cloud-Speicher (optional)<input id="email" type="email" placeholder="name@example.com"></label>
+  <label>Passwort<input id="password" type="password" placeholder="Mindestens 6 Zeichen"></label>
+  <div style="display:flex;gap:8px;margin-top:10px"><button id="login" style="flex:1">Anmelden</button><button id="register" style="flex:1">Registrieren</button></div>
+  <div id="authStatus">Du kannst den Flug auch ohne Konto starten.</div>
+  <button class="primary" id="start">FREIEN FLUG STARTEN</button>
+  <p style="font-size:11px;color:#8daec2;margin-bottom:0">Grafik: High · Welt: Global (Prototyp) · Kameras: Cockpit / Außen</p>
+ </div>
+</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { getFirestore, doc, setDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+const firebaseConfig = {
+ apiKey: "AIzaSyBDic88ptUZQgAAzZptqNO5BC3vQKDEOCs",
+ authDomain: "skynex-flight-simulator.firebaseapp.com",
+ projectId: "skynex-flight-simulator",
+ storageBucket: "skynex-flight-simulator.firebasestorage.app",
+ messagingSenderId: "317882031917",
+ appId: "1:317882031917:web:e8e3d13caf696f27073da4",
+ measurementId: "G-P6L1RTZZCC"
+};
+let auth=null,db=null,user=null;
+const authStatus=document.querySelector('#authStatus');
+try{const app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);onAuthStateChanged(auth,u=>{user=u;if(u)authStatus.textContent='Angemeldet: '+u.email;});}catch(e){authStatus.textContent='Cloud-Anmeldung derzeit nicht verfügbar.';}
+const email=()=>document.querySelector('#email').value.trim(),password=()=>document.querySelector('#password').value;
+document.querySelector('#register').onclick=async()=>{try{if(!auth)throw Error('Firebase nicht erreichbar');await createUserWithEmailAndPassword(auth,email(),password());authStatus.textContent='Konto erstellt.';}catch(e){authStatus.textContent=e.message;}};
+document.querySelector('#login').onclick=async()=>{try{if(!auth)throw Error('Firebase nicht erreichbar');await signInWithEmailAndPassword(auth,email(),password());authStatus.textContent='Anmeldung erfolgreich.';}catch(e){authStatus.textContent=e.message;}};
+
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x86b9d5);scene.fog=new THREE.Fog(0x86b9d5,500,5000);
+const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,10000);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.querySelector('#scene').appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xd8efff,0x40513a,2));const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-300,500,200);sun.castShadow=true;scene.add(sun);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(9000,9000,100,100),new THREE.MeshStandardMaterial({color:0x527b48,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-20;ground.receiveShadow=true;scene.add(ground);
+const grid=new THREE.GridHelper(9000,90,0x7cae8c,0x638d76);grid.position.y=-19.8;scene.add(grid);
+// A simple procedural passenger jet placeholder, not a licensed aircraft model.
+const plane=new THREE.Group();scene.add(plane);
+const fus=new THREE.Mesh(new THREE.CylinderGeometry(1.7,1.7,22,20),new THREE.MeshStandardMaterial({color:0xe6edf2,metalness:.45,roughness:.35}));fus.rotation.z=Math.PI/2;plane.add(fus);
+const nose=new THREE.Mesh(new THREE.ConeGeometry(1.7,5,20),new THREE.MeshStandardMaterial({color:0xd9e6ef,metalness:.4}));nose.rotation.z=-Math.PI/2;nose.position.x=13.2;plane.add(nose);
+const tail=new THREE.Mesh(new THREE.ConeGeometry(1.7,4,20),new THREE.MeshStandardMaterial({color:0x0b5b91}));tail.rotation.z=Math.PI/2;tail.position.x=-13;plane.add(tail);
+const wingMat=new THREE.MeshStandardMaterial({color:0x9caebd,metalness:.5,roughness:.4});
+const wing=new THREE.Mesh(new THREE.BoxGeometry(7,0.35,48),wingMat);wing.position.set(0,-.2,0);plane.add(wing);
+const tailWing=new THREE.Mesh(new THREE.BoxGeometry(4,.25,17),wingMat);tailWing.position.set(-10,1,0);plane.add(tailWing);
+for(const z of [-8,8]){const engine=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.1,5,16),new THREE.MeshStandardMaterial({color:0x263a4b,metalness:.6}));engine.rotation.x=Math.PI/2;engine.position.set(1,-1.7,z);plane.add(engine);}
+plane.position.set(0,120,0);
+let heading=0,pitch=0,roll=0,speed=110,alt=120,cameraMode=0,started=false;
+const keys={left:false,right:false,up:false,down:false};
+document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;b.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false));});
+let throttle=65;document.querySelector('#throttle').oninput=e=>throttle=+e.target.value;
+document.querySelector('#camera').onclick=()=>cameraMode=(cameraMode+1)%2;
+document.querySelector('#start').onclick=()=>{started=true;document.querySelector('#menu').classList.add('hidden');document.querySelector('#controls').style.display='flex';};
+async function saveFlight(){if(!user||!db)return;try{await setDoc(doc(db,'flightSaves',user.uid),{altitude:Math.round(alt),speed:Math.round(speed),heading:Math.round(heading*180/Math.PI),updatedAt:serverTimestamp()},{merge:true});}catch(e){console.warn('Spielstand konnte nicht gespeichert werden',e);}}
+let lastSave=0;
+function animate(t){requestAnimationFrame(animate);if(started){
+ const dt=1/60;heading+=(keys.left?1:0)*dt*.55-(keys.right?1:0)*dt*.55;
+ pitch+=(keys.up?1:0)*dt*.32-(keys.down?1:0)*dt*.32;pitch=THREE.MathUtils.clamp(pitch,-.45,.45);
+ roll=THREE.MathUtils.lerp(roll,keys.left?.35:keys.right?-.35:0,.04);
+ speed=THREE.MathUtils.lerp(speed,45+throttle*2.1,.008);
+ alt=Math.max(0,alt+Math.sin(pitch)*speed*dt*.6);
+ plane.position.y=alt;plane.rotation.set(pitch,heading,roll,'YXZ');
+ plane.position.x-=Math.sin(heading)*speed*dt;plane.position.z-=Math.cos(heading)*speed*dt;
+ if(cameraMode===0){camera.position.copy(plane.position).add(new THREE.Vector3(-3,2.7,0).applyAxisAngle(new THREE.Vector3(0,1,0),heading));camera.rotation.set(pitch,heading,0,'YXZ');}
+ else{const offset=new THREE.Vector3(-38,16,0).applyAxisAngle(new THREE.Vector3(0,1,0),heading);camera.position.copy(plane.position).add(offset);camera.lookAt(plane.position);}
+ document.querySelector('#telemetry').innerHTML='ALT '+String(Math.round(alt*3.28084)).padStart(5,'0')+' FT<br>SPD '+String(Math.round(speed)).padStart(3,'0')+' KT<br>HDG '+String((Math.round(heading*180/Math.PI)+360)%360).padStart(3,'0')+'°';
+ if(t-lastSave>30000){lastSave=t;saveFlight();}
+}renderer.render(scene,camera);}
+requestAnimationFrame(animate);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+</script>
+</body></html>
