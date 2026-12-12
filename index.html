@@ -34,10 +34,10 @@ input{width:100%;padding:11px;border:1px solid #35617a;border-radius:9px;backgro
  <div id="hint">▲ Steigen · ▼ Sinken · ◀ Linkskurve · ▶ Rechtskurve · Kamera auf dem Bild ziehen</div>
 </div>
 <div id="extra" class="hidden"><div id="flightEmergencyPanel"><b>NOTFALLSIMULATION</b><button data-emergency="wing">FLÜGELSCHADEN</button><button data-emergency="engine">MOTORBRAND</button><button data-emergency="gear">FAHRWERK BLOCKIERT</button><button data-emergency="hydraulic">HYDRAULIKAUSFALL</button></div><div id="flightActions"><button id="resetFlight">FLUG ZURÜCKSETZEN</button><button id="endFlight">FLUG BEENDEN</button><button id="flightEmergency">NOTFALL AUSLÖSEN</button></div><button id="gear" class="ctrl wide active">FAHRWERK: EIN</button></div><div id="damagePanel"></div><div id="controls">
- <div class="cluster">
-  <button class="ctrl" data-key="left">◀</button><button class="ctrl" data-key="right">▶</button>
-  <button class="ctrl" data-key="up">▲</button><button class="ctrl" data-key="down">▼</button>
- </div>
+ <div class="cluster"><div class="dpad">
+  <button class="ctrl" data-key="up">▲</button><button class="ctrl" data-key="left">◀</button>
+  <button class="ctrl" data-key="down">▼</button><button class="ctrl" data-key="right">▶</button>
+ </div></div>
  <div class="cluster"><input id="throttle" type="range" min="0" max="100" value="65" aria-label="Schub"><button class="ctrl wide" id="camera">KAMERA RESET</button></div>
 </div>
 <div id="menu">
