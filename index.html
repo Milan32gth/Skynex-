@@ -157,8 +157,9 @@ const RELEASE_NOTES=[
  'Flugphysik erweitert: Auftrieb, Luftwiderstand und Strömungsabriss beeinflussen den Flug.',
  'Die karierte Hilfsfläche wurde entfernt und durch eine Wiesenoberfläche mit Gras ersetzt.',
  'Fahrwerk klappt beim Einfahren mechanisch nach oben, statt nur zusammengestaucht zu werden.',
- 'Flughäfen erhielten Rollwege und Landebahnlichter.',
- 'Landungen prüfen jetzt Landebahnposition, Geschwindigkeit, Fahrwerk und Fluglage.'
+ 'Flughäfen erhielten Rollwege und Landebahnlichter; Landungen prüfen die Landebahn und Fluglage.',
+ 'Flugzeugvarianten erhielten zusätzliche, unterschiedliche Details und Silhouetten.',
+ 'Abstürze zeigen zusätzliche abgerissene Rumpf- und Trümmerteile.'
 ];
 const updateModal=document.createElement('div');updateModal.id='updateModal';updateModal.className='hidden';updateModal.innerHTML='<div class="updateCard"><h2>SKYNEX · NEUES UPDATE</h2><p style="color:#a9c8d8;font-size:12px">Änderungen in der neuesten Version</p><ul id="updateList"></ul><button class="updateClose" id="closeUpdateNotes">SCHLIESSEN</button></div>';document.body.appendChild(updateModal);
 const updateList=document.querySelector('#updateList');RELEASE_NOTES.forEach(note=>{const li=document.createElement('li');li.textContent=note;updateList.appendChild(li);});
@@ -182,8 +183,8 @@ function animate(t){requestAnimationFrame(animate);if(crashed){crashTimer+=1/60;
  // Left/right bank the aircraft; the bank then produces a coordinated turn.
  const controlFactor=emergencyType==='hydraulic'?.28:((emergencyType==='wing'||wingFailureSpin)?.08:1);const bankInput=(keys.right?1:0)-(keys.left?1:0);roll=THREE.MathUtils.lerp(roll,bankInput*.48*controlFactor,.045);heading-=Math.sin(roll)*dt*Math.min(.8,speed*.004);
  const pitchInput=(keys.up?1:0)-(keys.down?1:0);pitch=THREE.MathUtils.clamp(THREE.MathUtils.lerp(pitch,pitchInput*.22*controlFactor,.035),-.32,.32);
- const failurePower=emergencyType==='engine'?.62:1;const targetSpeed=(selectedAircraft==='fighter'?85+throttle*2.5:selectedAircraft==='cargo'?55+throttle*1.45:selectedAircraft==='regional'?65+throttle*1.8:60+throttle*1.9)*failurePower;const drag=.000018*speed*speed;speed=Math.max(0,speed+(throttle*.095-drag-.012)*dt*60+(targetSpeed-speed)*.002);
- const stallSpeed=selectedAircraft==='fighter'?105:selectedAircraft==='cargo'?125:selectedAircraft==='regional'?105:115;const liftRatio=THREE.MathUtils.clamp(speed/stallSpeed,.45,1.45);const liftAcceleration=(liftRatio*liftRatio-1)*9.81+Math.sin(pitch)*speed*.5144*.42;verticalSpeed+=liftAcceleration*dt;verticalSpeed*=Math.pow(.985,dt*60);if(wingFailureSpin)verticalSpeed=THREE.MathUtils.lerp(verticalSpeed,-32,.04);alt=Math.max(-20,alt+verticalSpeed*dt);if(wingFailureSpin){roll+=dt*5.2;pitch=THREE.MathUtils.lerp(pitch,-.62,.018);speed=Math.max(35,speed-dt*3);}
+ const failurePower=emergencyType==='engine'?.62:1;const targetSpeed=(selectedAircraft==='fighter'?85+throttle*2.5:selectedAircraft==='cargo'?55+throttle*1.45:selectedAircraft==='regional'?65+throttle*1.8:60+throttle*1.9)*failurePower;speed=THREE.MathUtils.damp(speed,targetSpeed,.18,dt);speed=Math.max(0,speed-.000012*speed*speed*dt);
+ const stallSpeed=selectedAircraft==='fighter'?105:selectedAircraft==='cargo'?125:selectedAircraft==='regional'?105:115;const liftRatio=THREE.MathUtils.clamp(speed/(stallSpeed*1.12),.55,1.35);const liftAcceleration=(liftRatio*liftRatio-1)*2.8+Math.sin(pitch)*speed*.5144*.42;verticalSpeed+=liftAcceleration*dt;verticalSpeed*=Math.pow(.985,dt*60);if(wingFailureSpin)verticalSpeed=THREE.MathUtils.lerp(verticalSpeed,-32,.04);alt=Math.max(-20,alt+verticalSpeed*dt);if(wingFailureSpin){roll+=dt*5.2;pitch=THREE.MathUtils.lerp(pitch,-.62,.018);speed=Math.max(35,speed-dt*3);}
  if(alt<=0&&started){const nearRunway=airports.some(a=>Math.abs(plane.position.x-a.position.x)<58&&Math.abs(plane.position.z-a.position.z)<470);if(!nearRunway||speed>165||!gearDown||Math.abs(roll)>.22)crash('LANDUNG AUSSERHALB DER SICHEREN GRENZEN');else{alt=0;verticalSpeed=0;speed=Math.max(0,speed-24*dt);document.querySelector('#status').textContent='LANDUNG · ROLLEN';}}
  for(const ob of world.children){if(plane.position.distanceTo(ob.position)<5&&alt<ob.position.y+15&&alt>ob.position.y-10){crash('KOLLISION MIT HINDERNIS');break;}}
  updateFireEmergency(t);if(emergencyType&&t-lastAlarm>420){lastAlarm=t;beep(emergencyType==='engine'?280:emergencyType==='wing'?440:emergencyType==='hydraulic'?330:520,.22);}
