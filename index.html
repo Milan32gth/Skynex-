@@ -24,25 +24,7 @@ input{width:100%;padding:11px;border:1px solid #35617a;border-radius:9px;backgro
 #hint{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);font-size:11px;color:#c5e6f4;background:#061426aa;padding:7px 10px;border-radius:8px;white-space:nowrap}
 #status{position:absolute;top:76px;left:12px;font:12px monospace;color:#c6efff}
 .hidden{display:none!important}
-
-#extra{position:fixed;inset:0;pointer-events:none;z-index:3}
-#flightActions{position:absolute;top:125px;right:12px;display:flex;flex-direction:column;gap:7px;pointer-events:auto}
-#flightActions button{font-size:11px;padding:9px}
-#gear{position:absolute;bottom:88px;right:18px;pointer-events:auto}
-#gear.active{background:#176b42;border-color:#70e6a1}
-#overlay{position:fixed;inset:0;z-index:8;display:grid;place-items:center;background:#04101beF;padding:18px}
-#overlay .card{max-width:460px}
-#progress{height:12px;background:#18364b;border-radius:20px;overflow:hidden;margin-top:18px}
-#bar{height:100%;width:0;background:linear-gradient(90deg,#18a9d1,#76e8ff)}
-#percent{text-align:center;font: bold 22px monospace;margin-top:10px}
-#modalButtons{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-#modalButtons button{flex:1}
-#menu .card{max-height:92vh;overflow:auto}
-.menuGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
-.menuGrid button{min-height:48px}
-#status{max-width:70vw}
-@media(max-width:600px){.ctrl{width:50px;height:50px}.cluster{gap:6px}#flightActions{top:110px}}
-</style>
+#extra{position:fixed;inset:0;pointer-events:none;z-index:3}#flightActions{position:absolute;top:125px;right:12px;display:flex;flex-direction:column;gap:7px;pointer-events:auto}#flightActions button{font-size:11px;padding:9px}#gear{position:absolute;bottom:88px;right:18px;pointer-events:auto}#gear.active{background:#176b42}#menu .card{max-height:92vh;overflow:auto}.menuGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}</style>
 </head>
 <body>
 <div id="scene"></div>
@@ -51,7 +33,7 @@ input{width:100%;padding:11px;border:1px solid #35617a;border-radius:9px;backgro
  <div id="status">SYSTEM READY · FREE FLIGHT</div>
  <div id="hint">Links/Rechts: drehen · Hoch/Runter: steigen/sinken · Schub rechts</div>
 </div>
-<div id="extra" class="hidden"><div id="flightActions"><button id="resetFlight">FLUG ZURÜCKSETZEN</button><button id="endFlight">FLUG BEENDEN</button></div><button id="gear" class="ctrl wide">FAHRWERK: EIN</button></div>\n<div id="controls">
+<div id="extra" class="hidden"><div id="flightActions"><button id="resetFlight">FLUG ZURÜCKSETZEN</button><button id="endFlight">FLUG BEENDEN</button></div><button id="gear" class="ctrl wide active">FAHRWERK: EIN</button></div><div id="controls">
  <div class="cluster">
   <button class="ctrl" data-key="left">◀</button><button class="ctrl" data-key="right">▶</button>
   <button class="ctrl" data-key="up">▲</button><button class="ctrl" data-key="down">▼</button>
@@ -85,19 +67,74 @@ const firebaseConfig = {
  appId: "1:317882031917:web:0ee27224a6c94a28073da4",
  measurementId: "G-ZC4R8J98YX"
 };
-
 let auth=null,db=null,user=null,profileData={};
-const authStatus=document.querySelector('#authStatus');
-const username=()=>document.querySelector('#username').value.trim();
-const email=()=>document.querySelector('#email').value.trim();
-const password=()=>document.querySelector('#password').value;
-const authKey=()=>username().toLowerCase().replace(/[^a-z0-9._-]/g,'')+'@skynex.local';
-try{const app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);onAuthStateChanged(auth,async u=>{user=u;if(u){try{const p=await getDoc(doc(db,'users',u.uid));profileData=p.exists()?p.data():{};}catch(e){} showMainMenu();}});}catch(e){authStatus.textContent='Cloud-Anmeldung derzeit nicht verfügbar.';}
-function showMainMenu(){document.querySelector('#authFields').classList.add('hidden');document.querySelector('#login').classList.add('hidden');document.querySelector('#register').classList.add('hidden');document.querySelector('#mainMenu').classList.remove('hidden');document.querySelector('#start').classList.add('hidden');document.querySelector('#welcome').textContent='Willkommen, '+(profileData.name||username()||'Pilot')+'!';authStatus.textContent='Angemeldet';}
-document.querySelector('#register').onclick=async()=>{try{if(!auth||!db)throw Error('Firebase nicht erreichbar');if(username().length<3)throw Error('Benutzername: mindestens 3 Zeichen.');if(!email().includes('@'))throw Error('Bitte gültige E-Mail-Adresse eingeben.');if(password().length<6)throw Error('Passwort: mindestens 6 Zeichen.');const cred=await createUserWithEmailAndPassword(auth,authKey(),password());profileData={name:username(),email:email(),createdAt:serverTimestamp()};await setDoc(doc(db,'users',cred.user.uid),profileData);authStatus.textContent='Konto erstellt.';}catch(e){authStatus.textContent=e.message;}};
-document.querySelector('#login').onclick=async()=>{try{if(!auth)throw Error('Firebase nicht erreichbar');if(!username())throw Error('Benutzernamen eingeben.');await signInWithEmailAndPassword(auth,authKey(),password());authStatus.textContent='Anmeldung erfolgreich.';}catch(e){authStatus.textContent=e.message;}};
-document.querySelector('#remember').onchange=e=>{if(e.target.checked){localStorage.setItem('skynex_user',username());localStorage.setItem('skynex_pass',password());}else{localStorage.removeItem('skynex_user');localStorage.removeItem('skynex_pass');}};
-document.querySelector('#username').value=localStorage.getItem('skynex_user')||'';
-document.querySelector('#password').value=localStorage.getItem('skynex_pass')||'';
-document.querySelector('#remember').checked=!!localStorage.getItem('skynex_pass');
->
+const authStatus=document.querySelector('#authStatus'),username=()=>document.querySelector('#username').value.trim(),email=()=>document.querySelector('#email').value.trim(),password=()=>document.querySelector('#password').value,authKey=()=>username().toLowerCase().replace(/[^a-z0-9._-]/g,'')+'@skynex.local';
+try{const app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);onAuthStateChanged(auth,async u=>{user=u;if(u){try{const p=await getDoc(doc(db,'users',u.uid));profileData=p.exists()?p.data():{};}catch(e){}document.querySelector('#mainMenu').classList.remove('hidden');document.querySelector('#authStatus').textContent='Angemeldet';document.querySelector('#welcome').textContent='Willkommen, '+(profileData.name||username());document.querySelector('#email').classList.add('hidden');document.querySelector('#username').classList.add('hidden');document.querySelector('#password').classList.add('hidden');document.querySelector('#remember').parentElement.classList.add('hidden');document.querySelector('#login').classList.add('hidden');document.querySelector('#register').classList.add('hidden');document.querySelector('#start').classList.add('hidden');}});}catch(e){authStatus.textContent='Cloud-Anmeldung derzeit nicht verfügbar.';}
+document.querySelector('#register').onclick=async()=>{try{if(username().length<3)throw Error('Benutzername mindestens 3 Zeichen.');if(!email().includes('@'))throw Error('Gültige E-Mail-Adresse eingeben.');if(password().length<6)throw Error('Passwort mindestens 6 Zeichen.');const cr=await createUserWithEmailAndPassword(auth,authKey(),password());profileData={name:username(),email:email(),createdAt:serverTimestamp()};await setDoc(doc(db,'users',cr.user.uid),profileData);authStatus.textContent='Konto erstellt.';}catch(e){authStatus.textContent=e.message;}};
+document.querySelector('#login').onclick=async()=>{try{await signInWithEmailAndPassword(auth,authKey(),password());}catch(e){authStatus.textContent=e.message;}};
+document.querySelector('#remember').onchange=e=>{if(e.target.checked){localStorage.setItem('skynex_name',username());localStorage.setItem('skynex_pw',password());}else{localStorage.removeItem('skynex_name');localStorage.removeItem('skynex_pw');}};
+document.querySelector('#username').value=localStorage.getItem('skynex_name')||'';document.querySelector('#password').value=localStorage.getItem('skynex_pw')||'';document.querySelector('#remember').checked=!!localStorage.getItem('skynex_pw');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x86b9d5);scene.fog=new THREE.Fog(0x86b9d5,500,5000);
+const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,10000);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.querySelector('#scene').appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xd8efff,0x40513a,2));const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-300,500,200);sun.castShadow=true;scene.add(sun);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(9000,9000,100,100),new THREE.MeshStandardMaterial({color:0x527b48,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-20;ground.receiveShadow=true;scene.add(ground);
+const grid=new THREE.GridHelper(9000,90,0x7cae8c,0x638d76);grid.position.y=-19.8;scene.add(grid);
+// A simple procedural passenger jet placeholder, not a licensed aircraft model.
+const plane=new THREE.Group();scene.add(plane);
+const fus=new THREE.Mesh(new THREE.CylinderGeometry(1.7,1.7,22,20),new THREE.MeshStandardMaterial({color:0xe6edf2,metalness:.45,roughness:.35}));fus.rotation.z=Math.PI/2;plane.add(fus);
+const nose=new THREE.Mesh(new THREE.ConeGeometry(1.7,5,20),new THREE.MeshStandardMaterial({color:0xd9e6ef,metalness:.4}));nose.rotation.z=-Math.PI/2;nose.position.x=13.2;plane.add(nose);
+const tail=new THREE.Mesh(new THREE.ConeGeometry(1.7,4,20),new THREE.MeshStandardMaterial({color:0x0b5b91}));tail.rotation.z=Math.PI/2;tail.position.x=-13;plane.add(tail);
+const wingMat=new THREE.MeshStandardMaterial({color:0x9caebd,metalness:.5,roughness:.4});
+const wing=new THREE.Mesh(new THREE.BoxGeometry(7,0.35,48),wingMat);wing.position.set(0,-.2,0);plane.add(wing);
+const tailWing=new THREE.Mesh(new THREE.BoxGeometry(4,.25,17),wingMat);tailWing.position.set(-10,1,0);plane.add(tailWing);
+for(const z of [-8,8]){const engine=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.1,5,16),new THREE.MeshStandardMaterial({color:0x263a4b,metalness:.6}));engine.rotation.x=Math.PI/2;engine.position.set(1,-1.7,z);plane.add(engine);}
+plane.position.set(0,120,0);
+let heading=0,pitch=0,roll=0,speed=110,alt=120,cameraMode=0,started=false;
+const keys={left:false,right:false,up:false,down:false};
+document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;b.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false));});
+let throttle=65;document.querySelector('#throttle').oninput=e=>throttle=+e.target.value;
+document.querySelector('#camera').onclick=()=>cameraMode=(cameraMode+1)%2;
+document.querySelector('#start').onclick=()=>{started=true;document.querySelector('#menu').classList.add('hidden');document.querySelector('#controls').style.display='flex';};
+async function saveFlight(){if(!user||!db)return;try{await setDoc(doc(db,'flightSaves',user.uid),{altitude:Math.round(alt),speed:Math.round(speed),heading:Math.round(heading*180/Math.PI),updatedAt:serverTimestamp()},{merge:true});}catch(e){console.warn('Spielstand konnte nicht gespeichert werden',e);}}
+
+let gearDown=true,missionMode=0,crashed=false,crashTimer=0,emergencyType='',lastAlarm=0;
+const world=new THREE.Group();scene.add(world);const M=x=>new THREE.MeshStandardMaterial({color:x});
+for(let i=0;i<100;i++){let x=(Math.random()-.5)*1700,z=(Math.random()-.5)*1700;if(Math.abs(x)<100&&Math.abs(z)<120)continue;let h=7+Math.random()*12,t=new THREE.Mesh(new THREE.CylinderGeometry(.5,.8,h*.4,7),M(0x60432b)),crown=new THREE.Mesh(new THREE.ConeGeometry(4,h*.7,7),M(0x285f35));t.position.set(x,-20+h*.2,z);crown.position.set(x,-20+h*.65,z);world.add(t,crown);}
+for(let i=0;i<30;i++){let x=(Math.random()-.5)*1400,z=(Math.random()-.5)*1400;if(Math.abs(x)<120&&Math.abs(z)<150)continue;let h=10+Math.random()*15,house=new THREE.Mesh(new THREE.BoxGeometry(15,h,18),M(0xc5b69a));house.position.set(x,-20+h/2,z);world.add(house);let tower=new THREE.Mesh(new THREE.BoxGeometry(5,55,5),M(0x7d8991));tower.position.set(x+25,8,z+20);world.add(tower);}
+let fires=[];function beep(f=700,d=.2){try{let a=new(window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=f;o.connect(g);g.connect(a.destination);g.gain.value=.06;o.start();o.stop(a.currentTime+d);}catch(e){}}
+function crash(reason){if(crashed)return;crashed=true;started=false;crashTimer=0;document.querySelector('#status').textContent='CRASH · '+reason;beep(170,.8);plane.visible=false;for(let j=0;j<2;j++){let fire=new THREE.Group();for(let i=0;i<12;i++){let f=new THREE.Mesh(new THREE.ConeGeometry(1+Math.random(),4,7),new THREE.MeshBasicMaterial({color:i%2?0xffa51b:0xff3900}));f.position.set((Math.random()-.5)*6,Math.random()*4,(Math.random()-.5)*6);fire.add(f);}fire.position.copy(plane.position).add(new THREE.Vector3(j*3,-15,0));scene.add(fire);fires.push(fire);}document.querySelector('#hint').textContent='CRASH-WIEDERHOLUNG · Neustart in 5 Sekunden';}
+function beginFlight(m=0){missionMode=m;crashed=false;plane.visible=true;plane.position.set(0,m===2?65:120,0);heading=0;pitch=0;roll=0;speed=110;alt=plane.position.y;gearDown=true;document.querySelector('#gear').textContent='FAHRWERK: EIN';document.querySelector('#gear').classList.add('active');fires.forEach(f=>scene.remove(f));fires=[];started=true;document.querySelector('#menu').classList.add('hidden');document.querySelector('#controls').style.display='flex';document.querySelector('#extra').classList.remove('hidden');document.querySelector('#status').textContent=m?'MISSION AKTIV':'FREIFLUG AKTIV';}
+document.querySelector('#start').onclick=()=>authStatus.textContent='Bitte zuerst anmelden oder registrieren.';
+document.querySelector('#freeFlight').onclick=()=>beginFlight(0);
+document.querySelector('#missions').onclick=()=>document.querySelector('#missionInfo').classList.toggle('hidden');
+document.querySelector('#emergency').onclick=()=>document.querySelector('#emergencyInfo').classList.toggle('hidden');
+document.querySelector('#profile').onclick=()=>document.querySelector('#profileInfo').classList.toggle('hidden');
+document.querySelector('#saveProfile').onclick=async()=>{if(!user)return;profileData.name=document.querySelector('#editName').value.trim();try{await setDoc(doc(db,'users',user.uid),{name:profileData.name},{merge:true});document.querySelector('#welcome').textContent='Willkommen, '+profileData.name;}catch(e){authStatus.textContent=e.message;}};
+document.querySelector('#mission1').onclick=()=>beginFlight(1);document.querySelector('#mission2').onclick=()=>beginFlight(2);
+document.querySelectorAll('[data-emergency]').forEach(x=>x.onclick=()=>{emergencyType=x.dataset.emergency;beginFlight(0);if(emergencyType==='wing')wing.scale.z=.55;if(emergencyType==='gear')gearDown=false;document.querySelector('#status').textContent='NOTFALL · '+emergencyType.toUpperCase();beep(300,.6);});
+document.querySelector('#gear').onclick=()=>{gearDown=!gearDown;document.querySelector('#gear').textContent='FAHRWERK: '+(gearDown?'EIN':'AUS');document.querySelector('#gear').classList.toggle('active',gearDown);beep(gearDown?700:450,.12);};
+document.querySelector('#resetFlight').onclick=()=>beginFlight(missionMode);document.querySelector('#endFlight').onclick=()=>{started=false;document.querySelector('#controls').style.display='none';document.querySelector('#extra').classList.add('hidden');document.querySelector('#menu').classList.remove('hidden');};
+let lastSave=0;
+function animate(t){requestAnimationFrame(animate);if(crashed){crashTimer+=1/60;if(crashTimer>5)beginFlight(0);}if(started){
+ const dt=1/60;heading+=(keys.left?1:0)*dt*.55-(keys.right?1:0)*dt*.55;
+ pitch+=(keys.up?1:0)*dt*.32-(keys.down?1:0)*dt*.32;pitch=THREE.MathUtils.clamp(pitch,-.45,.45);
+ roll=THREE.MathUtils.lerp(roll,keys.left?.35:keys.right?-.35:0,.04);
+ speed=THREE.MathUtils.lerp(speed,45+throttle*2.1,.008);
+ alt=Math.max(-20,alt+Math.sin(pitch)*speed*dt*.6);
+ if(alt<=0&&started){if(speed>55||!gearDown)crash('HARTE LANDUNG');else{alt=0;speed=Math.max(0,speed-20*dt);document.querySelector('#status').textContent='LANDUNG';}}
+ for(const ob of world.children){if(plane.position.distanceTo(ob.position)<5&&alt<ob.position.y+15&&alt>ob.position.y-10){crash('KOLLISION MIT HINDERNIS');break;}}
+ if(emergencyType==='engine'&&t-lastAlarm>1100){lastAlarm=t;beep(250,.3);}if(emergencyType==='wing'&&t-lastAlarm>1800){lastAlarm=t;beep(420,.15);}
+ if((missionMode===1||missionMode===2)&&Math.abs(plane.position.z+450)<30){missionMode=0;document.querySelector('#status').textContent='MISSION ERFOLGREICH';beep(1100,.4);}
+
+ plane.position.y=alt;plane.rotation.set(pitch,heading,roll,'YXZ');
+ plane.position.x-=Math.sin(heading)*speed*dt;plane.position.z-=Math.cos(heading)*speed*dt;
+ if(cameraMode===0){camera.position.copy(plane.position).add(new THREE.Vector3(-3,2.7,0).applyAxisAngle(new THREE.Vector3(0,1,0),heading));camera.rotation.set(pitch,heading,0,'YXZ');}
+ else{const offset=new THREE.Vector3(-38,16,0).applyAxisAngle(new THREE.Vector3(0,1,0),heading);camera.position.copy(plane.position).add(offset);camera.lookAt(plane.position);}
+ document.querySelector('#telemetry').innerHTML='ALT '+String(Math.round(alt*3.28084)).padStart(5,'0')+' FT<br>SPD '+String(Math.round(speed)).padStart(3,'0')+' KT<br>HDG '+String((Math.round(heading*180/Math.PI)+360)%360).padStart(3,'0')+'°';
+ if(t-lastSave>30000){lastSave=t;saveFlight();}
+}renderer.render(scene,camera);}
+requestAnimationFrame(animate);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+</script>
+</body></html>
