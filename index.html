@@ -24,6 +24,24 @@ input{width:100%;padding:11px;border:1px solid #35617a;border-radius:9px;backgro
 #hint{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);font-size:11px;color:#c5e6f4;background:#061426aa;padding:7px 10px;border-radius:8px;white-space:nowrap}
 #status{position:absolute;top:76px;left:12px;font:12px monospace;color:#c6efff}
 .hidden{display:none!important}
+
+#extra{position:fixed;inset:0;pointer-events:none;z-index:3}
+#flightActions{position:absolute;top:125px;right:12px;display:flex;flex-direction:column;gap:7px;pointer-events:auto}
+#flightActions button{font-size:11px;padding:9px}
+#gear{position:absolute;bottom:88px;right:18px;pointer-events:auto}
+#gear.active{background:#176b42;border-color:#70e6a1}
+#overlay{position:fixed;inset:0;z-index:8;display:grid;place-items:center;background:#04101beF;padding:18px}
+#overlay .card{max-width:460px}
+#progress{height:12px;background:#18364b;border-radius:20px;overflow:hidden;margin-top:18px}
+#bar{height:100%;width:0;background:linear-gradient(90deg,#18a9d1,#76e8ff)}
+#percent{text-align:center;font: bold 22px monospace;margin-top:10px}
+#modalButtons{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#modalButtons button{flex:1}
+#menu .card{max-height:92vh;overflow:auto}
+.menuGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.menuGrid button{min-height:48px}
+#status{max-width:70vw}
+@media(max-width:600px){.ctrl{width:50px;height:50px}.cluster{gap:6px}#flightActions{top:110px}}
 </style>
 </head>
 <body>
@@ -33,7 +51,7 @@ input{width:100%;padding:11px;border:1px solid #35617a;border-radius:9px;backgro
  <div id="status">SYSTEM READY · FREE FLIGHT</div>
  <div id="hint">Links/Rechts: drehen · Hoch/Runter: steigen/sinken · Schub rechts</div>
 </div>
-<div id="controls">
+<div id="extra" class="hidden"><div id="flightActions"><button id="resetFlight">FLUG ZURÜCKSETZEN</button><button id="endFlight">FLUG BEENDEN</button></div><button id="gear" class="ctrl wide">FAHRWERK: EIN</button></div>\n<div id="controls">
  <div class="cluster">
   <button class="ctrl" data-key="left">◀</button><button class="ctrl" data-key="right">▶</button>
   <button class="ctrl" data-key="up">▲</button><button class="ctrl" data-key="down">▼</button>
@@ -56,7 +74,7 @@ input{width:100%;padding:11px;border:1px solid #35617a;border-radius:9px;backgro
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { getFirestore, doc, setDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { getFirestore, doc, setDoc, getDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const firebaseConfig = {
  apiKey: "AIzaSyBDic88ptUZQgAAzZptqNO5BC3vQKDEOCs",
@@ -67,51 +85,19 @@ const firebaseConfig = {
  appId: "1:317882031917:web:0ee27224a6c94a28073da4",
  measurementId: "G-ZC4R8J98YX"
 };
-let auth=null,db=null,user=null;
-const authStatus=document.querySelector('#authStatus');
-try{const app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);onAuthStateChanged(auth,u=>{user=u;if(u)authStatus.textContent='Angemeldet: '+u.email;});}catch(e){authStatus.textContent='Cloud-Anmeldung derzeit nicht verfügbar.';}
-const email=()=>document.querySelector('#email').value.trim(),password=()=>document.querySelector('#password').value;
-document.querySelector('#register').onclick=async()=>{try{if(!auth)throw Error('Firebase nicht erreichbar');await createUserWithEmailAndPassword(auth,email(),password());authStatus.textContent='Konto erstellt.';}catch(e){authStatus.textContent=e.message;}};
-document.querySelector('#login').onclick=async()=>{try{if(!auth)throw Error('Firebase nicht erreichbar');await signInWithEmailAndPassword(auth,email(),password());authStatus.textContent='Anmeldung erfolgreich.';}catch(e){authStatus.textContent=e.message;}};
 
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x86b9d5);scene.fog=new THREE.Fog(0x86b9d5,500,5000);
-const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,10000);
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.querySelector('#scene').appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xd8efff,0x40513a,2));const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-300,500,200);sun.castShadow=true;scene.add(sun);
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(9000,9000,100,100),new THREE.MeshStandardMaterial({color:0x527b48,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-20;ground.receiveShadow=true;scene.add(ground);
-const grid=new THREE.GridHelper(9000,90,0x7cae8c,0x638d76);grid.position.y=-19.8;scene.add(grid);
-// A simple procedural passenger jet placeholder, not a licensed aircraft model.
-const plane=new THREE.Group();scene.add(plane);
-const fus=new THREE.Mesh(new THREE.CylinderGeometry(1.7,1.7,22,20),new THREE.MeshStandardMaterial({color:0xe6edf2,metalness:.45,roughness:.35}));fus.rotation.z=Math.PI/2;plane.add(fus);
-const nose=new THREE.Mesh(new THREE.ConeGeometry(1.7,5,20),new THREE.MeshStandardMaterial({color:0xd9e6ef,metalness:.4}));nose.rotation.z=-Math.PI/2;nose.position.x=13.2;plane.add(nose);
-const tail=new THREE.Mesh(new THREE.ConeGeometry(1.7,4,20),new THREE.MeshStandardMaterial({color:0x0b5b91}));tail.rotation.z=Math.PI/2;tail.position.x=-13;plane.add(tail);
-const wingMat=new THREE.MeshStandardMaterial({color:0x9caebd,metalness:.5,roughness:.4});
-const wing=new THREE.Mesh(new THREE.BoxGeometry(7,0.35,48),wingMat);wing.position.set(0,-.2,0);plane.add(wing);
-const tailWing=new THREE.Mesh(new THREE.BoxGeometry(4,.25,17),wingMat);tailWing.position.set(-10,1,0);plane.add(tailWing);
-for(const z of [-8,8]){const engine=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.1,5,16),new THREE.MeshStandardMaterial({color:0x263a4b,metalness:.6}));engine.rotation.x=Math.PI/2;engine.position.set(1,-1.7,z);plane.add(engine);}
-plane.position.set(0,120,0);
-let heading=0,pitch=0,roll=0,speed=110,alt=120,cameraMode=0,started=false;
-const keys={left:false,right:false,up:false,down:false};
-document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;b.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false));});
-let throttle=65;document.querySelector('#throttle').oninput=e=>throttle=+e.target.value;
-document.querySelector('#camera').onclick=()=>cameraMode=(cameraMode+1)%2;
-document.querySelector('#start').onclick=()=>{started=true;document.querySelector('#menu').classList.add('hidden');document.querySelector('#controls').style.display='flex';};
-async function saveFlight(){if(!user||!db)return;try{await setDoc(doc(db,'flightSaves',user.uid),{altitude:Math.round(alt),speed:Math.round(speed),heading:Math.round(heading*180/Math.PI),updatedAt:serverTimestamp()},{merge:true});}catch(e){console.warn('Spielstand konnte nicht gespeichert werden',e);}}
-let lastSave=0;
-function animate(t){requestAnimationFrame(animate);if(started){
- const dt=1/60;heading+=(keys.left?1:0)*dt*.55-(keys.right?1:0)*dt*.55;
- pitch+=(keys.up?1:0)*dt*.32-(keys.down?1:0)*dt*.32;pitch=THREE.MathUtils.clamp(pitch,-.45,.45);
- roll=THREE.MathUtils.lerp(roll,keys.left?.35:keys.right?-.35:0,.04);
- speed=THREE.MathUtils.lerp(speed,45+throttle*2.1,.008);
- alt=Math.max(0,alt+Math.sin(pitch)*speed*dt*.6);
- plane.position.y=alt;plane.rotation.set(pitch,heading,roll,'YXZ');
- plane.position.x-=Math.sin(heading)*speed*dt;plane.position.z-=Math.cos(heading)*speed*dt;
- if(cameraMode===0){camera.position.copy(plane.position).add(new THREE.Vector3(-3,2.7,0).applyAxisAngle(new THREE.Vector3(0,1,0),heading));camera.rotation.set(pitch,heading,0,'YXZ');}
- else{const offset=new THREE.Vector3(-38,16,0).applyAxisAngle(new THREE.Vector3(0,1,0),heading);camera.position.copy(plane.position).add(offset);camera.lookAt(plane.position);}
- document.querySelector('#telemetry').innerHTML='ALT '+String(Math.round(alt*3.28084)).padStart(5,'0')+' FT<br>SPD '+String(Math.round(speed)).padStart(3,'0')+' KT<br>HDG '+String((Math.round(heading*180/Math.PI)+360)%360).padStart(3,'0')+'°';
- if(t-lastSave>30000){lastSave=t;saveFlight();}
-}renderer.render(scene,camera);}
-requestAnimationFrame(animate);
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
-</script>
-</body></html>
+let auth=null,db=null,user=null,profileData={};
+const authStatus=document.querySelector('#authStatus');
+const username=()=>document.querySelector('#username').value.trim();
+const email=()=>document.querySelector('#email').value.trim();
+const password=()=>document.querySelector('#password').value;
+const authKey=()=>username().toLowerCase().replace(/[^a-z0-9._-]/g,'')+'@skynex.local';
+try{const app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);onAuthStateChanged(auth,async u=>{user=u;if(u){try{const p=await getDoc(doc(db,'users',u.uid));profileData=p.exists()?p.data():{};}catch(e){} showMainMenu();}});}catch(e){authStatus.textContent='Cloud-Anmeldung derzeit nicht verfügbar.';}
+function showMainMenu(){document.querySelector('#authFields').classList.add('hidden');document.querySelector('#login').classList.add('hidden');document.querySelector('#register').classList.add('hidden');document.querySelector('#mainMenu').classList.remove('hidden');document.querySelector('#start').classList.add('hidden');document.querySelector('#welcome').textContent='Willkommen, '+(profileData.name||username()||'Pilot')+'!';authStatus.textContent='Angemeldet';}
+document.querySelector('#register').onclick=async()=>{try{if(!auth||!db)throw Error('Firebase nicht erreichbar');if(username().length<3)throw Error('Benutzername: mindestens 3 Zeichen.');if(!email().includes('@'))throw Error('Bitte gültige E-Mail-Adresse eingeben.');if(password().length<6)throw Error('Passwort: mindestens 6 Zeichen.');const cred=await createUserWithEmailAndPassword(auth,authKey(),password());profileData={name:username(),email:email(),createdAt:serverTimestamp()};await setDoc(doc(db,'users',cred.user.uid),profileData);authStatus.textContent='Konto erstellt.';}catch(e){authStatus.textContent=e.message;}};
+document.querySelector('#login').onclick=async()=>{try{if(!auth)throw Error('Firebase nicht erreichbar');if(!username())throw Error('Benutzernamen eingeben.');await signInWithEmailAndPassword(auth,authKey(),password());authStatus.textContent='Anmeldung erfolgreich.';}catch(e){authStatus.textContent=e.message;}};
+document.querySelector('#remember').onchange=e=>{if(e.target.checked){localStorage.setItem('skynex_user',username());localStorage.setItem('skynex_pass',password());}else{localStorage.removeItem('skynex_user');localStorage.removeItem('skynex_pass');}};
+document.querySelector('#username').value=localStorage.getItem('skynex_user')||'';
+document.querySelector('#password').value=localStorage.getItem('skynex_pass')||'';
+document.querySelector('#remember').checked=!!localStorage.getItem('skynex_pass');
+>
