@@ -19,7 +19,7 @@ button,input{font:inherit}button{border:1px solid #4b9fbe;border-radius:10px;pad
 input{width:100%;padding:11px;border:1px solid #35617a;border-radius:9px;background:#071b30;color:white;margin-top:8px}
 #authStatus{min-height:18px;color:#ffcf80;font-size:12px;margin-top:8px}
 #controls{position:fixed;inset:auto 0 18px;display:none;justify-content:space-between;align-items:end;padding:0 18px;pointer-events:none}
-.cluster{display:flex;gap:10px;align-items:end;pointer-events:auto}.dpad{display:grid;grid-template-columns:58px 58px;grid-template-rows:58px 58px;gap:6px}.dpad [data-key=up]{grid-column:1;grid-row:1}.dpad [data-key=left]{grid-column:1;grid-row:2}.dpad [data-key=down]{grid-column:2;grid-row:2}.dpad [data-key=right]{grid-column:2;grid-row:1}.ctrl{width:58px;height:58px;border-radius:50%;background:#06243dcc;border:1px solid #8bdfff;color:white;font-size:20px;touch-action:none}.ctrl.wide{width:74px;height:52px;border-radius:14px;font-size:12px}
+.cluster{display:flex;gap:10px;align-items:end;pointer-events:auto}.dpad{display:grid;grid-template-columns:58px 58px 58px;grid-template-rows:58px 58px 58px;gap:5px}.dpad [data-key=up]{grid-column:2;grid-row:1}.dpad [data-key=left]{grid-column:1;grid-row:2}.dpad [data-key=right]{grid-column:3;grid-row:2}.dpad [data-key=down]{grid-column:2;grid-row:3}.ctrl{width:58px;height:58px;border-radius:50%;background:#06243dcc;border:1px solid #8bdfff;color:white;font-size:20px;touch-action:none}.ctrl.wide{width:74px;height:52px;border-radius:14px;font-size:12px}
 #throttle{writing-mode:vertical-lr;direction:rtl;width:38px;height:175px;accent-color:#58d8ff;pointer-events:auto;transform:translateY(-175px);filter:drop-shadow(0 0 8px #59d9ff88)}
 #hint{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);font-size:11px;color:#c5e6f4;background:#061426aa;padding:7px 10px;border-radius:8px;white-space:nowrap}
 #status{position:absolute;top:76px;left:12px;font:12px monospace;color:#c6efff}
@@ -35,8 +35,7 @@ input{width:100%;padding:11px;border:1px solid #35617a;border-radius:9px;backgro
 </div>
 <div id="extra" class="hidden"><div id="flightEmergencyPanel"><b>NOTFALLSIMULATION</b><button data-emergency="wing">FLÜGELSCHADEN</button><button data-emergency="engine">MOTORBRAND</button><button data-emergency="gear">FAHRWERK BLOCKIERT</button><button data-emergency="hydraulic">HYDRAULIKAUSFALL</button></div><div id="flightActions"><button id="resetFlight">FLUG ZURÜCKSETZEN</button><button id="endFlight">FLUG BEENDEN</button><button id="flightEmergency">NOTFALL AUSLÖSEN</button></div><button id="gear" class="ctrl wide active">FAHRWERK: EIN</button></div><div id="damagePanel"></div><div id="controls">
  <div class="cluster"><div class="dpad">
-  <button class="ctrl" data-key="up">▲</button><button class="ctrl" data-key="left">◀</button>
-  <button class="ctrl" data-key="down">▼</button><button class="ctrl" data-key="right">▶</button>
+  <button class="ctrl" data-key="up">▲</button><button class="ctrl" data-key="left">◀</button><button class="ctrl" data-key="right">▶</button><button class="ctrl" data-key="down">▼</button>
  </div></div>
  <div class="cluster"><input id="throttle" type="range" min="0" max="100" value="65" aria-label="Schub"><button class="ctrl wide" id="camera">KAMERA RESET</button></div>
 </div>
