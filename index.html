@@ -148,7 +148,6 @@ function animate(t){requestAnimationFrame(animate);if(crashed){crashTimer+=1/60;
  plane.position.y=alt;plane.rotation.set(roll,heading+Math.PI/2,pitch,'YXZ');
  plane.position.x-=Math.sin(heading)*speed*dt;plane.position.z-=Math.cos(heading)*speed*dt;
  if(cameraMode===0){const q=plane.quaternion;camera.position.copy(plane.position).add(new THREE.Vector3(5.1,-.15,0).applyQuaternion(q));camera.quaternion.copy(q);document.querySelector('#cockpitHud').style.display='block';}else{const offset=new THREE.Vector3(-38,16,0).applyAxisAngle(new THREE.Vector3(0,1,0),heading);camera.position.copy(plane.position).add(offset);camera.lookAt(plane.position);document.querySelector('#cockpitHud').style.display='none';}
- else{const offset=new THREE.Vector3(-38,16,0).applyAxisAngle(new THREE.Vector3(0,1,0),heading);camera.position.copy(plane.position).add(offset);camera.lookAt(plane.position);}
  const altFt=Math.round(alt*3.28084),hdg=(Math.round(heading*180/Math.PI)+360)%360;document.querySelector('#telemetry').innerHTML='ALT '+String(altFt).padStart(5,'0')+' FT<br>SPD '+String(Math.round(speed)).padStart(3,'0')+' KT<br>HDG '+String(hdg).padStart(3,'0')+'°';document.querySelector('#gAlt').innerHTML='ALT<br>'+altFt+' FT';document.querySelector('#gSpeed').innerHTML='SPD<br>'+Math.round(speed)+' KT';document.querySelector('#gHdg').innerHTML='HDG<br>'+String(hdg).padStart(3,'0')+'°';document.querySelector('#gVsi').innerHTML='V/S<br>'+Math.round(verticalSpeed*196.85)+' FPM';
  if(t-lastSave>30000){lastSave=t;saveFlight();}
 }renderer.render(scene,camera);}
