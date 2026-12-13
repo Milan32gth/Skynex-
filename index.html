@@ -103,7 +103,7 @@ const plane=new THREE.Group();scene.add(plane);
 const airframe=new THREE.Group();plane.add(airframe);plane.position.set(0,120,0);
 const aircraftLoader=new GLTFLoader(),aircraftModelCache=new Map();
 const aircraftModelUrls={a320:'https://raw.githubusercontent.com/amvlab/aircraft-models/main/models/A320_nologo.glb',a350:'https://raw.githubusercontent.com/amvlab/aircraft-models/main/models/A350_nologo.glb',a380:'https://raw.githubusercontent.com/amvlab/aircraft-models/main/models/A380_nologo.glb',b737:'https://raw.githubusercontent.com/amvlab/aircraft-models/main/models/B737_nologo.glb',b787:'https://raw.githubusercontent.com/amvlab/aircraft-models/main/models/B787_nologo.glb'};
-let activeModelRoot=null,aircraftDimensions={length:30,span:30,height:5},engineFanGroups=[],gearNodes=[],fanSpin=0,gearDown=true;
+let activeModelRoot=null,aircraftDimensions={length:30,span:30,height:5},engineFanGroups=[],gearNodes=[],fanSpin=0;
 const fanMetal=new THREE.MeshStandardMaterial({color:0xb8c3cc,metalness:.82,roughness:.24}),fanDark=new THREE.MeshStandardMaterial({color:0x101820,metalness:.35,roughness:.6});
 function createEngineFan(radius,side){
  const housing=new THREE.Group(),rim=new THREE.Mesh(new THREE.TorusGeometry(radius,.09,10,32),fanMetal);rim.rotation.y=Math.PI/2;housing.add(rim);
