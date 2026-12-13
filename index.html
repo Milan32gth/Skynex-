@@ -41,7 +41,8 @@ input{width:100%;padding:11px;border:1px solid #35617a;border-radius:9px;backgro
  </div></div>
  <div class="cluster"><input id="throttle" type="range" min="0" max="100" value="65" aria-label="Schub"><button class="ctrl wide" id="camera">KAMERA RESET</button></div>
 </div>
-<div id="flightOutcome" class="hidden" style="position:fixed;inset:0;z-index:60;background:#020914df;display:grid;place-items:center;padding:20px"><div style="width:min(430px,100%);padding:28px 22px;text-align:center;border:1px solid #58cfff;border-radius:22px;background:linear-gradient(150deg,#0b2b45,#041222);box-shadow:0 20px 80px #000c"><div style="font-size:12px;letter-spacing:4px;color:#8bdfff">SKYNEX · FLUGBERICHT</div><h2 style="font-size:clamp(25px,7vw,36px);color:#65ddff;margin:18px 0 10px">DU HAST ES GESCHAFFT!</h2><p style="color:#c8deeb;line-height:1.5">Sichere Landung abgeschlossen.</p><button id="outcomeMenu" class="primary">ZURÜCK ZUM MENÜ</button></div></div>\n<div id="menu">
+<div id="flightOutcome" class="hidden" style="position:fixed;inset:0;z-index:60;background:#020914df;display:grid;place-items:center;padding:20px"><div style="width:min(430px,100%);padding:28px 22px;text-align:center;border:1px solid #58cfff;border-radius:22px;background:linear-gradient(150deg,#0b2b45,#041222);box-shadow:0 20px 80px #000c"><div style="font-size:12px;letter-spacing:4px;color:#8bdfff">SKYNEX · FLUGBERICHT</div><h2 style="font-size:clamp(25px,7vw,36px);color:#65ddff;margin:18px 0 10px">DU HAST ES GESCHAFFT!</h2><p style="color:#c8deeb;line-height:1.5">Sichere Landung abgeschlossen.</p><button id="outcomeMenu" class="primary">ZURÜCK ZUM MENÜ</button></div></div>
+<div id="menu">
  <div class="card">
   <h1>SKYNEX</h1><small>GLOBAL FLIGHT SIMULATOR</small>
   <p>Ein mobiler Flug-Simulator im Aufbau. Starte einen freien Testflug über einer prozedural erzeugten Landschaft.</p>
@@ -51,9 +52,23 @@ input{width:100%;padding:11px;border:1px solid #35617a;border-radius:9px;backgro
   <div id="authStatus">Neues Konto? „KONTO REGISTRIEREN“. Bestehendes Konto? „ANMELDEN“.</div>
   <div id="mainMenu" class="hidden"><p id="welcome"></p><div id="updateNotice" class="hidden"><div><b>NEUES UPDATE</b><div style="font-size:11px;color:#b9ddec">SKYNEX wurde aktualisiert</div></div><button id="showUpdateNotes">ANSEHEN</button></div><h3>FLUGZEUG AUSWÄHLEN</h3><div id="aircraftChoices" class="menuGrid"><button data-aircraft="airliner">AIRLINER</button><button data-aircraft="regional">REGIONALJET</button><button data-aircraft="fighter">JET TRAINER</button><button data-aircraft="cargo">CARGO</button></div><div class="menuGrid"><button id="freeFlight">FREIFLUG</button><button id="missions">MISSIONEN</button><button id="musicToggle">MUSIK: EIN</button></div><div id="missionInfo" class="hidden"><p>Folge dem markierten Routenpfad zum Ziel.</p><button id="mission1">ROUTENFLUG</button><button id="mission2">LANDUNG</button></div><div id="emergencyInfo" class="hidden"><p>Notfälle werden während des Flugs über die Taste NOTFALL AUSLÖSEN aktiviert.</p></div></div>
   <button class="primary" id="start">BITTE ANMELDEN</button>
+  <button id="reloadPage" type="button" style="width:100%;margin-top:9px;background:#172b3b;border-color:#58758b">SEITE NEULADEN</button>
+  <div id="systemNotice" role="status" aria-live="polite" style="margin-top:10px;padding:9px 10px;border:1px solid #31566d;border-radius:9px;background:#061626;color:#a9c8d8;font:11px/1.45 monospace;overflow-wrap:anywhere">SYSTEMSTATUS: Wird geprüft …</div>
   <p style="font-size:11px;color:#8daec2;margin-bottom:0">Grafik: High · Welt: Global (Prototyp) · Kamera: Außenansicht</p>
  </div>
 </div>
+<script>
+(function(){
+ const status=document.getElementById('systemNotice');
+ const show=(label,detail)=>{if(!status)return;status.textContent=label+(detail?' · '+String(detail).slice(0,500):'');status.style.color='#ffb3a8';status.style.borderColor='#b85d52';};
+ const reload=document.getElementById('reloadPage');
+ if(reload)reload.addEventListener('click',()=>{reload.disabled=true;reload.textContent='WIRD NEU GELADEN …';window.location.reload();});
+ window.addEventListener('error',e=>show('JAVASCRIPT-FEHLER',e.message||e.filename||'Unbekannter Fehler'),true);
+ window.addEventListener('unhandledrejection',e=>show('ASYNC-FEHLER',e.reason?.message||e.reason||'Unbekannter Fehler'));
+ window.__skynexReportReady=()=>{if(status){status.textContent='SYSTEMSTATUS: Spiel geladen';status.style.color='#9be7bd';status.style.borderColor='#367d62';}};
+ window.setTimeout(()=>{if(!window.__skynexBooted)show('STARTFEHLER','Das Spielmodul wurde nicht vollständig geladen. Internetverbindung und Browser prüfen oder Seite neu laden.');},12000);
+})();
+</script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
@@ -193,12 +208,12 @@ function beginFlight(m=0){stopMenuMusic();clearEmergencyEffects();emergencyType=
 
 // Release notes: replace this list and bump the version for each new release.
 // Only the newest release is shown; older release notes are deliberately discarded.
-const RELEASE_NOTES_VERSION='2026-12-13-four-distinct-airports-runway-visuals';
+const RELEASE_NOTES_VERSION='2026-12-13-stability-diagnostics-reload-button';
 const RELEASE_NOTES=[
- 'Vier Flughäfen an unterschiedlichen Orten mit jeweils eigenem Design.',
- 'Landebahnen haben unterschiedliche Längen, Breiten, Markierungen und Beleuchtungen.',
- 'Rollwege, Vorfelder, Terminals und Anfluglichter wurden ergänzt.',
- 'Landungen werden anhand der jeweiligen Landebahnfläche erkannt.'
+ 'Start- und Ladefehler werden jetzt im Menü sichtbar angezeigt.',
+ 'Neuer Knopf zum Neuladen der Seite.',
+ 'Fehleranzeige für JavaScript- und asynchrone Laufzeitfehler.',
+ 'Kleine HTML-Fehler im Menü behoben.'
 ];
 const updateModal=document.createElement('div');updateModal.id='updateModal';updateModal.className='hidden';updateModal.innerHTML='<div class="updateCard"><h2>SKYNEX · NEUES UPDATE</h2><p style="color:#a9c8d8;font-size:12px">Änderungen in der neuesten Version</p><ul id="updateList"></ul><button class="updateClose" id="closeUpdateNotes">SCHLIESSEN</button></div>';document.body.appendChild(updateModal);
 const updateList=document.querySelector('#updateList');RELEASE_NOTES.forEach(note=>{const li=document.createElement('li');li.textContent=note;updateList.appendChild(li);});
@@ -236,6 +251,7 @@ function animate(t){requestAnimationFrame(animate);if(crashed){crashTimer+=1/60;
  const altFt=Math.round(alt*3.28084),hdg=(Math.round(heading*180/Math.PI)+360)%360;document.querySelector('#telemetry').innerHTML='ALT '+String(altFt).padStart(5,'0')+' FT<br>SPD '+String(Math.round(speed)).padStart(3,'0')+' KT<br>HDG '+String(hdg).padStart(3,'0')+'°';
  if(t-lastSave>30000){lastSave=t;saveFlight();}
 }renderer.render(scene,camera);}
+window.__skynexBooted=true;if(window.__skynexReportReady)window.__skynexReportReady();
 requestAnimationFrame(animate);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 </script>
